@@ -7,6 +7,10 @@ App({
     envId: "your-cloud-env-id"
   },
   onLaunch() {
-    initCloud(this.globalData.envId);
+    try {
+      initCloud(this.globalData.envId);
+    } catch (e) {
+      console.error("[app] onLaunch", e);
+    }
   }
 });
