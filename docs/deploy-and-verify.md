@@ -1,9 +1,9 @@
 # 部署与最小验证说明（MVP）
 
 ## 1. 部署准备
-- 微信开发者工具导入目录：本仓库根目录下的 `miniprogram/`
+- 微信开发者工具导入目录：**本仓库根目录**（与根目录 `project.config.json` 同级，内含 `miniprogram/` 与 `cloudfunctions/`）
 - 云开发环境：在 `miniprogram/app.js` 中将 `envId` 替换为实际环境 ID
-- 云函数目录：本仓库根目录下的 `cloudfunctions/`
+- 云函数目录：本仓库根目录下的 `cloudfunctions/`（由根目录 `project.config.json` 的 `cloudfunctionRoot` 指定）
 
 ## 2. 云数据库初始化
 1. 创建集合：`users`、`items`、`swipes`、`matches`
@@ -51,7 +51,7 @@
 以下步骤需使用**你的**微信开发者账号、管理员扫码与网络环境；我无法代替你登录微信公众平台或点击「上传」。
 
 1. 安装并打开 **微信开发者工具**，选择「导入项目」。
-2. 项目目录选择：本仓库的 `miniprogram/` 目录（与上文第 1 节一致）。
+2. 项目目录选择：**本仓库根目录**（与上文第 1 节一致；不要选「小游戏」类型）。
 3. 在 `project.config.json` 中填写你的 **AppID**（若留空，可在导入向导里填写）。
 4. 确认 `miniprogram/app.js` 中 `envId` 已改为你的 **云开发环境 ID**。
 5. 在云开发面板中确认：数据库集合、索引、权限已按第 2～3 节配置；10 个云函数均已「上传并部署」。
