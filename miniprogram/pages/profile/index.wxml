@@ -1,30 +1,57 @@
-<view class="container" wx:if="{{profile}}">
-  <view class="card">
-    <view class="user-row">
-      <image src="{{profile.avatarUrl}}" class="avatar" mode="aspectFill" />
-      <view>
-        <view class="title">{{profile.nickName}}</view>
-        <view class="subtitle">信用分：{{profile.creditScore}}（{{profile.creditLevel}}）</view>
+<view class="container">
+  <view wx:if="{{loading && !profile}}" class="card loading">
+    <text class="subtitle">加载中...</text>
+  </view>
+
+  <block wx:if="{{profile}}">
+    <view class="card">
+      <view class="user-row">
+        <image src="{{profile.avatarUrl || defaultAvatar}}" class="avatar" mode="aspectFill" />
+        <view class="user-meta">
+          <view class="title">{{profile.nickName || '微信用户'}}</view>
+          <view class="subtitle">信用分：{{profile.creditScore}}（{{profile.creditLevel}}）</view>
+          <view class="subtitle">成功匹配 {{profile.matchedCount || 0}} 次</view>
+        </view>
+      </view>
+
+      <view class="section-title">个人简介</view>
+      <view wx:if="{{!editingBio}}" class="bio">{{profile.bio || '这个人很懒，还没有简介。'}}</view>
+      <textarea
+        wx:if="{{editingBio}}"
+        maxlength="150"
+        class="bio-input"
+        value="{{bioInput}}"
+        placeholder="介绍一下自己吧，最多 150 字"
+        bindinput="onBioInput"
+      />
+      <view wx:if="{{editingBio}}" class="bio-counter subtitle">{{bioInput.length}} / 150</view>
+
+      <view class="row mt">
+        <view wx:if="{{!editingBio}}" class="btn-secondary flex1" bindtap="onEditBio">编辑简介</view>
+        <block wx:if="{{editingBio}}">
+          <view class="btn-secondary flex1" bindtap="onCancelEditBio">取消</view>
+          <view class="btn-primary flex1 ml" bindtap="onSaveBio">保存简介</view>
+        </block>
       </view>
     </view>
 
-    <view class="section-title">个人简介</view>
-    <view wx:if="{{!editingBio}}" class="bio">{{profile.bio || '这个人很懒，还没有简介。'}}</view>
-    <textarea wx:if="{{editingBio}}" maxlength="150" class="bio-input" value="{{bioInput}}" bindinput="onBioInput" />
-
-    <view wx:if="{{!editingBio}}" class="btn-secondary" bindtap="onEditBio">编辑简介</view>
-    <view wx:if="{{editingBio}}" class="btn-primary" bindtap="onSaveBio">保存简介</view>
-  </view>
-
-  <view class="card mt">
-    <view class="section-title">最近发布</view>
-    <view wx:if="{{recentItems.length === 0}}" class="subtitle">你还没有发布物品</view>
-    <view wx:for="{{recentItems}}" wx:key="_id" class="item-row">
-      <image src="{{item.images[0]}}" class="item-cover" mode="aspectFill" />
-      <view class="item-info">
-        <view>￥{{item.price}}</view>
-        <view class="subtitle">{{item.description}}</view>
+    <view class="card mt">
+      <view class="section-title">最近发布</view>
+      <view wx:if="{{recentItems.length === 0}}" class="subtitle">你还没有发布物品</view>
+      <view
+        wx:for="{{recentItems}}"
+        wx:key="_id"
+        class="item-row"
+        data-id="{{item._id}}"
+        bindtap="onItemTap"
+      >
+        <image src="{{item.images[0]}}" class="item-cover" mode="aspectFill" />
+        <view class="item-info">
+          <view class="item-price">￥{{item.price}}</view>
+          <view class="subtitle item-desc">{{item.description}}</view>
+          <view class="subtitle">状态：{{item.status}}</view>
+        </view>
       </view>
     </view>
-  </view>
+  </block>
 </view>
