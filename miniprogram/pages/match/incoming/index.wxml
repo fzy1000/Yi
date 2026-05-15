@@ -1,14 +1,37 @@
 <view class="container">
-  <view wx:if="{{loading}}" class="subtitle">加载中...</view>
-  <view wx:if="{{!loading && list.length === 0}}" class="card">
-    <view class="subtitle">暂时还没有人想和你交换这个物品。</view>
+  <view wx:if="{{loaded && list.length === 0}}" class="card empty">
+    <view class="subtitle">还没有人喜欢这件物品，去匹配页推荐一下吧～</view>
   </view>
-  <view wx:for="{{list}}" wx:key="fromItemId" class="card space">
-    <image src="{{item.fromItem.images[0]}}" mode="aspectFill" class="cover" />
-    <view class="price">对方物品：￥{{item.fromItem.price}}</view>
-    <view class="desc">{{item.fromItem.description}}</view>
-    <view class="subtitle">用户：{{item.fromUser.nickName}}</view>
-    <view wx:if="{{item.matched}}" class="subtitle">已匹配成功</view>
-    <view wx:else class="btn-primary" bindtap="onAccept" data-fromitemid="{{item.fromItemId}}">我也喜欢</view>
+
+  <view wx:for="{{list}}" wx:key="fromItemId" class="card item-row">
+    <view class="user-row">
+      <image src="{{item.fromUser.avatarUrl || defaultAvatar}}" class="avatar" mode="aspectFill" />
+      <view class="user-meta">
+        <view class="nick">{{item.fromUser.nickName || '微信用户'}}</view>
+        <view class="subtitle">信用 {{item.fromUser.creditLevel}}（{{item.fromUser.creditScore}}）</view>
+      </view>
+      <view wx:if="{{item.matched}}" class="status status-matched">已匹配</view>
+    </view>
+
+    <view class="from-item" data-fromid="{{item.fromItemId}}" bindtap="onPreviewItem">
+      <image src="{{item.fromItem.images[0]}}" class="cover" mode="aspectFill" />
+      <view class="info">
+        <view class="price">￥{{item.fromItem.price}}</view>
+        <view class="desc">{{item.fromItem.description}}</view>
+      </view>
+    </view>
+
+    <view class="actions" wx:if="{{!item.matched}}">
+      <view
+        class="btn-secondary flex1 {{processingId === item.fromItemId ? 'disabled' : ''}}"
+        data-fromid="{{item.fromItemId}}"
+        bindtap="onDismiss"
+      >忽略</view>
+      <view
+        class="btn-primary flex1 ml {{processingId === item.fromItemId ? 'disabled' : ''}}"
+        data-fromid="{{item.fromItemId}}"
+        bindtap="onLikeBack"
+      >我也喜欢</view>
+    </view>
   </view>
 </view>

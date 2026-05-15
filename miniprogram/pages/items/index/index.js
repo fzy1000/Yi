@@ -2,38 +2,43 @@ const { call } = require("../../../services/api");
 
 Page({
   data: {
+    items: [],
     loading: false,
-    items: []
+    loaded: false
   },
   onShow() {
     this.loadItems();
   },
+  async onPullDownRefresh() {
+    await this.loadItems();
+    wx.stopPullDownRefresh();
+  },
   async loadItems() {
+    if (this.data.loading) return;
     this.setData({ loading: true });
     try {
-      const result = await call("listMyItems", { limit: 20 });
-      this.setData({ items: result.items || [] });
+      const result = await call("listMyItems", { limit: 50 });
+      this.setData({
+        items: result.items || [],
+        loaded: true
+      });
     } catch (error) {
-      if (error.message.includes("未登录")) {
-        wx.redirectTo({
-          url: "/pages/login/index"
-        });
+      const msg = String((error && error.message) || "");
+      if (msg.includes("未登录")) {
+        wx.redirectTo({ url: "/pages/login/index" });
         return;
       }
-      wx.showToast({ title: error.message, icon: "none" });
+      wx.showToast({ title: msg || "加载失败", icon: "none" });
     } finally {
       this.setData({ loading: false });
     }
   },
   onCreateTap() {
-    wx.navigateTo({
-      url: "/pages/items/create/index"
-    });
+    wx.navigateTo({ url: "/pages/items/create/index" });
   },
   onItemTap(e) {
-    const itemId = e.currentTarget.dataset.id;
-    wx.navigateTo({
-      url: `/pages/items/detail/index?id=${itemId}`
-    });
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    wx.navigateTo({ url: `/pages/items/detail/index?id=${id}` });
   }
 });

@@ -31,8 +31,13 @@ exports.main = async (event) => {
     })
     .get();
   const swipedIds = (swipeRes.data || []).map((i) => i.toItemId);
-  const minPrice = Number((baseItem.price * 0.9).toFixed(2));
-  const maxPrice = Number((baseItem.price * 1.1).toFixed(2));
+  const basePrice = Number(baseItem.price);
+  if (!basePrice || basePrice <= 0) {
+    return { success: false, message: "基准物品价格非法" };
+  }
+  // 使用精确的边界值（不做 toFixed，避免与 recordSwipe 中的 diffRatio<=0.1 判定不一致）
+  const minPrice = basePrice * 0.9;
+  const maxPrice = basePrice * 1.1;
 
   const where = {
     ownerOpenId: _.neq(openid),
@@ -49,11 +54,11 @@ exports.main = async (event) => {
     .limit(50)
     .get();
   const candidates = (res.data || []).map((item) => {
-    const diff = Math.abs(item.price - baseItem.price) / baseItem.price;
+    const diff = Math.abs(Number(item.price) - basePrice) / basePrice;
     return {
       ...item,
       diffPercent: (diff * 100).toFixed(2)
     };
   });
-  return { success: true, candidates };
+  return { success: true, candidates, baseItem };
 };

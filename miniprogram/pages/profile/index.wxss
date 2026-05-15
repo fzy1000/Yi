@@ -1,7 +1,17 @@
+.loading {
+  text-align: center;
+  padding: 60rpx 0;
+}
+
 .user-row {
   display: flex;
   gap: 18rpx;
   align-items: center;
+}
+
+.user-meta {
+  flex: 1;
+  min-width: 0;
 }
 
 .avatar {
@@ -19,6 +29,8 @@
 
 .bio {
   color: #374151;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
 .bio-input {
@@ -30,22 +42,55 @@
   box-sizing: border-box;
 }
 
+.bio-counter {
+  text-align: right;
+  margin-top: 6rpx;
+}
+
 .mt {
   margin-top: 20rpx;
+}
+
+.ml {
+  margin-left: 12rpx;
+}
+
+.row {
+  display: flex;
+  gap: 0;
+}
+
+.flex1 {
+  flex: 1;
 }
 
 .item-row {
   margin-top: 14rpx;
   display: flex;
   gap: 12rpx;
+  align-items: center;
 }
 
 .item-cover {
   width: 120rpx;
   height: 120rpx;
   border-radius: 8rpx;
+  background: #e5e7eb;
 }
 
 .item-info {
   flex: 1;
+  min-width: 0;
+}
+
+.item-price {
+  font-weight: 600;
+}
+
+.item-desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }

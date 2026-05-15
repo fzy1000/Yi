@@ -1,23 +1,57 @@
 <view class="container">
   <view class="card">
-    <view class="field-title">物品图片（至少1张）</view>
-    <view class="images">
-      <view wx:for="{{images}}" wx:key="*this" class="img-wrap">
-        <image src="{{item}}" mode="aspectFill" class="img" />
-        <text class="remove" bindtap="onRemoveImage" data-index="{{index}}">删除</text>
+    <view class="section-title">物品图片（{{images.length}}/{{maxImages}}）</view>
+    <view class="image-grid">
+      <view wx:for="{{images}}" wx:key="*this" class="image-slot">
+        <image src="{{item}}" mode="aspectFill" class="image-fill" />
+        <view class="remove" data-index="{{index}}" catchtap="onRemoveImage">×</view>
       </view>
-      <view wx:if="{{images.length < 9}}" class="add-btn" bindtap="onChooseImages">+ 添加</view>
+      <view
+        wx:if="{{images.length < maxImages}}"
+        class="image-slot add-slot"
+        bindtap="onChooseImage"
+      >
+        <text class="add-icon">+</text>
+      </view>
     </view>
+  </view>
 
-    <view class="field-title">描述</view>
-    <textarea maxlength="200" placeholder="请输入物品描述" bindinput="onDescriptionInput" value="{{description}}" class="textarea" />
+  <view class="card mt">
+    <view class="section-title">描述</view>
+    <textarea
+      class="textarea"
+      maxlength="{{maxDesc}}"
+      value="{{description}}"
+      placeholder="描述物品成色、用途、原价、希望换什么（最多 200 字）"
+      bindinput="onDescInput"
+    />
+    <view class="subtitle counter">{{description.length}} / {{maxDesc}}</view>
+  </view>
 
-    <view class="field-title">标签（可选，逗号分隔）</view>
-    <input placeholder="如：数码,九成新" bindinput="onTagsInput" value="{{tagsInput}}" class="input" />
+  <view class="card mt">
+    <view class="section-title">标签（最多 10 个，单个 12 字以内）</view>
+    <input
+      class="input"
+      placeholder="使用空格或逗号分隔，例：耳机 数码 9成新"
+      value="{{tagsInput}}"
+      bindinput="onTagsInput"
+    />
+  </view>
 
-    <view class="field-title">价格（元）</view>
-    <input type="digit" placeholder="请输入价格" bindinput="onPriceInput" value="{{price}}" class="input" />
+  <view class="card mt">
+    <view class="section-title">参考价（元）</view>
+    <input
+      class="input"
+      type="digit"
+      placeholder="必填，仅用于匹配，不影响成交"
+      value="{{price}}"
+      bindinput="onPriceInput"
+    />
+  </view>
 
-    <button class="btn-primary submit" loading="{{submitting}}" bindtap="onSubmit">发布物品</button>
+  <view class="submit-bar">
+    <view class="btn-primary {{submitting ? 'disabled' : ''}}" bindtap="onSubmit">
+      {{submitting ? '提交中...' : '提交发布'}}
+    </view>
   </view>
 </view>

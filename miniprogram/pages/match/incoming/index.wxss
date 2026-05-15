@@ -1,19 +1,98 @@
-.space {
-  margin-top: 20rpx;
+.empty {
+  text-align: center;
+  padding: 80rpx 0;
 }
 
-.cover {
-  width: 100%;
-  height: 320rpx;
-  border-radius: 10rpx;
+.item-row {
+  margin-bottom: 20rpx;
 }
 
-.price {
-  margin-top: 10rpx;
-  font-size: 30rpx;
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 40rpx;
+  background: #e5e7eb;
+  flex-shrink: 0;
+}
+
+.user-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.nick {
   font-weight: 600;
 }
 
+.status {
+  font-size: 22rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.status-matched {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.from-item {
+  margin-top: 18rpx;
+  display: flex;
+  gap: 14rpx;
+  padding: 14rpx;
+  background: #f9fafb;
+  border-radius: 12rpx;
+}
+
+.cover {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 10rpx;
+  background: #e5e7eb;
+  flex-shrink: 0;
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.price {
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
 .desc {
-  margin: 8rpx 0 14rpx;
+  color: #1f2937;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.actions {
+  display: flex;
+  margin-top: 18rpx;
+}
+
+.flex1 {
+  flex: 1;
+}
+
+.ml {
+  margin-left: 12rpx;
+}
+
+.disabled {
+  opacity: 0.6;
 }
