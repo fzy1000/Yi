@@ -25,8 +25,8 @@ Page({
       const tempPaths = await media.chooseImages(remain);
       if (tempPaths.length === 0) return;
       ui.loading("上传中");
-      const openidPrefix = (require("../../../stores/userStore").getState().openid || "anon").slice(0, 16);
-      const fileIDs = await media.uploadImages(tempPaths, { dir: `items/${openidPrefix}` });
+      const userIdPrefix = (require("../../../stores/userStore").getState().userId || "anon").slice(0, 16);
+      const fileIDs = await media.uploadImages(tempPaths, { dir: `items/${userIdPrefix}` });
       this.setData({ images: this.data.images.concat(fileIDs).slice(0, ITEM.IMAGES_MAX) });
     } catch (err) {
       ui.error("图片上传失败");

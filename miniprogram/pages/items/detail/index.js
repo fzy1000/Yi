@@ -28,10 +28,10 @@ Page({
     this.setData({ loading: true });
     try {
       const result = await api.getItemDetail({ itemId: this.data.itemId });
-      const openid = userStore.getState().openid;
+      const userId = userStore.getState().userId;
       this.setData({
         item: result.item,
-        isOwner: !!(openid && result.item && result.item.ownerOpenId === openid)
+        isOwner: !!(userId && result.item && result.item.ownerUserId === userId)
       });
     } catch (err) {
       ui.error(err);

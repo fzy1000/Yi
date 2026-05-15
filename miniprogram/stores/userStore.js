@@ -1,12 +1,14 @@
 // 轻量级用户态。订阅模式让多个页面共享同一份登录状态，避免每页都自己请求 getProfile。
-// 也避免了 app.globalData.openid 散落在各处导致的"假登录"。
+//
+// 注意：state.userId 是"平台无关用户 ID"，并不等于微信 openid（虽然当前默认实现下值相同）。
+// 业务代码统一引用 userId，不要再引用 openid。
 
 const { storage } = require("../platform");
 
 const STORAGE_KEY = "barter:user";
 
 const state = {
-  openid: "",
+  userId: "",
   user: null
 };
 const listeners = new Set();
@@ -28,25 +30,25 @@ function getState() {
 }
 
 function isLoggedIn() {
-  return !!state.openid;
+  return !!state.userId;
 }
 
-function setUser(openid, user) {
-  state.openid = openid || "";
+function setUser(userId, user) {
+  state.userId = userId || "";
   state.user = user || null;
-  storage.set(STORAGE_KEY, { openid: state.openid, user: state.user });
+  storage.set(STORAGE_KEY, { userId: state.userId, user: state.user });
   emit();
 }
 
 function patchUser(partial) {
   if (!state.user) return;
   state.user = { ...state.user, ...partial };
-  storage.set(STORAGE_KEY, { openid: state.openid, user: state.user });
+  storage.set(STORAGE_KEY, { userId: state.userId, user: state.user });
   emit();
 }
 
 function clear() {
-  state.openid = "";
+  state.userId = "";
   state.user = null;
   storage.remove(STORAGE_KEY);
   emit();
@@ -54,8 +56,8 @@ function clear() {
 
 function hydrate() {
   const cached = storage.get(STORAGE_KEY);
-  if (cached && typeof cached === "object" && cached.openid) {
-    state.openid = cached.openid;
+  if (cached && typeof cached === "object" && cached.userId) {
+    state.userId = cached.userId;
     state.user = cached.user || null;
     emit();
   }
