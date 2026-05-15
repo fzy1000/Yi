@@ -6,6 +6,10 @@
       "read": "auth != null && auth.openid == doc._id",
       "write": false
     },
+    "identities": {
+      "read": false,
+      "write": false
+    },
     "items": {
       "read": "auth != null",
       "write": false
@@ -15,7 +19,7 @@
       "write": false
     },
     "matches": {
-      "read": "auth != null && (auth.openid == doc.userAOpenId || auth.openid == doc.userBOpenId)",
+      "read": "auth != null && (auth.openid == doc.userAUserId || auth.openid == doc.userBUserId)",
       "write": false
     }
   }

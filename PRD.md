@@ -70,14 +70,38 @@
   | 0–59 | D |
 - 最近发布默认返回 5 条，可扩展到 10 条；不返回 `status = deleted` 的物品
 
-## 5. 数据模型
+## 5. 身份模型（重要）
 
-> **唯一字典在 `shared/constants.js` 的 `STATUS`，下方文字仅作可读形式。**
+业务表全部用 **平台无关的 `userId`**，与具体登录方式（微信 / 手机号 / Apple ID 等）解耦。`userId` 与"登录方式下的唯一 id"（如微信 openid、手机号、Apple sub）的对应关系存在独立的 `identities` 表中。
 
-### 5.1 `users`
+```
+identities
+  _id          自动
+  userId       指向 users._id
+  provider     "wechat" | "phone" | "email" | "apple" | "google"
+  providerUid  该 provider 下的唯一 id（微信下就是 openid）
+  metadata     {}（各 provider 自定义）
+  createdAt
+  唯一索引：(provider, providerUid)
+  普通索引：userId
+```
+
+**`userId` 派生规则**（详见 `shared/domain/identity.js`）：
+- `provider = wechat`：`userId = openid`，零成本兼容历史数据
+- 其它 provider：生成 UUID v4（去掉横杠，32 位十六进制）
+
+一个真实用户可以拥有多条 `identities` 记录（同一 `userId` 绑定多种登录方式），账号不会被分裂。
+
+> 当前微信小程序版本只在云函数侧启用了 `wechat` provider；其它 provider 留作未来扩展，迁到独立后端时启用。
+
+## 6. 数据模型
+
+> **唯一字典在 `shared/constants.js` 的 `STATUS / COLLECTION / PROVIDER`，下方文字仅作可读形式。**
+
+### 6.1 `users`
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `_id` | string | openid |
+| `_id` | string | userId（平台无关） |
 | `nickName` | string | |
 | `avatarUrl` | string | |
 | `bio` | string | ≤150 字 |
@@ -87,11 +111,23 @@
 | `complaintCount` | number | 预留，本期未用 |
 | `createdAt` / `updatedAt` | number | 毫秒时间戳 |
 
-### 5.2 `items`
+### 6.2 `identities`
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `_id` | string | 自动 |
+| `userId` | string | 指向 `users._id` |
+| `provider` | string | `wechat` / `phone` / `email` / `apple` / `google` |
+| `providerUid` | string | 该 provider 下唯一 id |
+| `metadata` | object | provider 特定数据 |
+| `createdAt` | number | |
+
+唯一约束：`(provider, providerUid)`。
+
+### 6.3 `items`
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `_id` | string | |
-| `ownerOpenId` | string | |
+| `ownerUserId` | string | |
 | `images` | string[] | fileID 或 URL |
 | `description` | string | |
 | `tags` | string[] | |
@@ -99,11 +135,11 @@
 | `status` | string | `active` / `matched` / `offline` / `deleted` |
 | `createdAt` / `updatedAt` | number | |
 
-### 5.3 `swipes`
+### 6.4 `swipes`
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `_id` | string | |
-| `fromOpenId` | string | 实际写入者 openid |
+| `fromUserId` | string | 实际写入者 userId |
 | `fromItemId` | string | "用谁去喜欢"|
 | `toItemId` | string | "喜欢谁" |
 | `action` | string | `like` / `dislike` |
@@ -111,19 +147,19 @@
 
 唯一约束：`(fromItemId, toItemId)`。
 
-### 5.4 `matches`
+### 6.5 `matches`
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `_id` | string | |
 | `pairKey` | string | `[a,b].sort().join("#")` |
 | `itemAId` / `itemBId` | string | |
-| `userAOpenId` / `userBOpenId` | string | |
+| `userAUserId` / `userBUserId` | string | |
 | `status` | string | `pending` / `matched` / `closed` |
 | `createdAt` / `matchedAt` | number | |
 
 唯一约束：`pairKey`。
 
-## 6. 云函数契约
+## 7. 云函数契约
 
 所有云函数遵循统一壳（`shared/respond.js`）：
 
@@ -136,7 +172,7 @@
 
 | 函数 | 入参 | 成功返回字段 |
 |------|------|--------------|
-| `login` | `{ userInfo? }` | `{ openid, user }` |
+| `login` | `{ provider?, userInfo?, metadata? }` | `{ userId, user }` |
 | `getProfile` | `{ limit? }` | `{ profile, recentItems }` |
 | `updateProfile` | `{ bio }` | `{}` |
 | `createItem` | `{ images, description, tags?, price }` | `{ itemId }` |
@@ -147,7 +183,9 @@
 | `listIncomingLikes` | `{ targetItemId }` | `{ list }` |
 | `respondIncomingLike` | `{ targetItemId, fromItemId, action }` | `{ matched }` |
 
-## 7. 状态流转
+> `login.provider` 当前云函数侧只接受 `wechat`（且 `providerUid` 强制为 `wxContext.OPENID`，前端无法伪造）。其它 provider 在云函数侧返回 `UNAUTHORIZED`，待独立后端版本启用。
+
+## 8. 状态流转
 
 `items.status`：
 ```
@@ -163,27 +201,29 @@ active ──双向匹配──▶ matched
 pending ──双向 like──▶ matched ──预留──▶ closed
 ```
 
-## 8. 非功能需求 / 安全口径
+## 9. 非功能需求 / 安全口径
 
 - **所有写操作**都走云函数，客户端不直写数据库（详见 `docs/cloudbase-security-rules.jsonc`）
-- 云函数内**再次**校验：身份（OPENID）、所有权（ownerOpenId）、参数（`shared/validators/*`）、价格区间（`shared/domain/price.js`）
+- 云函数内**再次**校验：身份（`shared.resolveUserId`）、所有权（`ownerUserId === currentUserId`）、参数（`shared/validators/*`）、价格区间（`shared/domain/price.js`）
 - 价差判定的真理源是 `shared/domain/price.js`，前后端共用，杜绝边界漂移
 - 信用等级真理源是 `shared/domain/credit.js`
 - 错误码用 `shared/constants.js#ERROR_CODE`；前端只根据 `code` 做分支（如 `UNAUTHORIZED` 跳登录）
 
-## 9. MVP 验收用例
+## 10. MVP 验收用例
 
-1. 微信登录成功并能看到自己的资料
-2. 发布带图、描述、标签、价格的物品；不合规输入被拦截（在前端和后端都被拦截）
-3. 匹配页只出现价差 ≤ 10% 的候选；恰好 10% 也允许
-4. 左滑不进入对方 incoming，右滑进入对方 incoming
-5. 对方"我也喜欢" → 两端 toast 匹配成功；两件物品状态变 `matched`；两人 `matchedCount` +1
-6. 「我的」页面可见昵称、信用分/等级、最近发布；简介可编辑且校验长度
-7. 「忽略」按钮把对方从 incoming 移除（写一条 dislike）
+1. 微信登录成功并能看到自己的资料；`users` 表新增一条 `_id = userId` 的文档；`identities` 表新增一条 `(wechat, openid) -> userId` 的记录
+2. 发布带图、描述、标签、价格的物品；不合规输入被拦截（在前端和后端都被拦截）；落库的 `items.ownerUserId` 与当前 `userId` 一致
+3. **用户隔离**：用户 A 的"我的物品"列表里看不到用户 B 的任何物品；A 点 B 的物品详情页时 `isOwner = false`，无"去匹配 / 看 incoming"按钮
+4. 匹配页只出现价差 ≤ 10% 的候选；恰好 10% 也允许；候选不会出现"自己的物品"
+5. 左滑不进入对方 incoming，右滑进入对方 incoming
+6. 对方"我也喜欢" → 两端 toast 匹配成功；两件物品状态变 `matched`；两人 `matchedCount` +1
+7. 「我的」页面可见昵称、信用分/等级、最近发布；简介可编辑且校验长度
+8. 「忽略」按钮把对方从 incoming 移除（写一条 dislike）
 
-## 10. 已知 v1.1 候选（不在本期范围）
+## 11. 已知 v1.1 候选（不在本期范围）
 - 我喜欢过谁的列表 / 取消喜欢
 - 匹配后的 IM
 - 真实信用分体系（积累 / 衰减）
-- 手机号 / 邮箱 / Apple ID 登录（移植到 RN 之后启用）
+- 手机号 / 邮箱 / Apple ID 登录（**模型已就位**，等独立后端版本启用）
+- 同账号绑定多种登录方式
 - 物品取消匹配回到 active

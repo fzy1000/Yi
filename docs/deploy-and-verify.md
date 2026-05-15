@@ -34,11 +34,14 @@ npm run verify      # = npm run sync && npm run check && npm test
 
 ## 4. 云数据库初始化（一次性）
 
-1. 在云开发面板创建集合：`users` / `items` / `swipes` / `matches`
-2. 按 [`cloudbase-indexes.md`](./cloudbase-indexes.md) 建索引——**包括以下两条必须的唯一索引**：
+1. 在云开发面板创建集合：`users` / `identities` / `items` / `swipes` / `matches`（**5 个**，注意有新增 `identities`）
+2. 按 [`cloudbase-indexes.md`](./cloudbase-indexes.md) 建索引——**包括以下三条必须的唯一索引**：
+   - `identities`：复合唯一 `(provider, providerUid)`
    - `swipes`：复合唯一 `(fromItemId, toItemId)`
    - `matches`：唯一 `pairKey`
 3. 按 [`cloudbase-security-rules.jsonc`](./cloudbase-security-rules.jsonc) 配置权限
+
+> 如果从旧版本迁移（库里已有以 `openid` 命名的字段），见 [`database-and-security.md §6 历史数据迁移`](./database-and-security.md#6-历史数据迁移如果你已经跑过老版本)。
 
 ## 5. 部署云函数
 
@@ -61,10 +64,11 @@ login → createItem → listMyItems → getItemDetail
 
 | # | A | B | 期望 |
 |---|---|---|------|
-| 1 | 登录 | 登录 | profile 正常 |
-| 2 | 发布 100 元物品 X | 发布 105 元物品 Y | items 各多一条 active |
-| 3 | X 详情 → 去匹配 → 右滑 Y | — | swipes +1（X→Y like） |
-| 4 | — | Y 详情 → 看 incoming，"我也喜欢" | matches +1 status=matched；X、Y 状态变 matched；A、B 的 matchedCount +1 |
+| 1 | 登录 | 登录 | users 各多一条 `_id = userId` 的文档；identities 各多一条 `(wechat, openid) → userId` |
+| 2 | 发布 100 元物品 X | 发布 105 元物品 Y | items 各多一条 active，`ownerUserId` 等于各自 userId |
+| 3 | A 进自己的"我的物品" tab | B 进自己的"我的物品" tab | A 只看到 X，B 只看到 Y（**用户互相隔离**） |
+| 4 | X 详情 → 去匹配 → 右滑 Y | — | swipes +1（fromUserId=A.userId，X→Y like） |
+| 5 | — | Y 详情 → 看 incoming，"我也喜欢" | matches +1 status=matched，`userAUserId/userBUserId` 各自正确；X、Y 状态变 matched；A、B 的 matchedCount +1 |
 
 价差边界（必须验）：
 

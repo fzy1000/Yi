@@ -2,10 +2,11 @@
 
 微信原生小程序 + 微信云开发（云函数 / 云数据库 / 云存储）。
 
-> 设计目标除了"跑通主链路"，还有两件事：
+> 设计目标除了"跑通主链路"，还有三件事：
 >
-> 1. **代码质量** —— 业务规则只有一份；纯逻辑全部有单测；一条命令做自检。
-> 2. **可移植性** —— 将来要去 React Native / Web / Flutter，只需要重写 `miniprogram/platform/` 这一薄层，`shared/` 与业务流程不动。
+> 1. **用户隔离与可演进的身份系统** —— 业务表用平台无关的 `userId`；登录方式（微信 / 手机号 / Apple ID / 邮箱 ...）通过独立的 `identities` 表桥接，不绑死任何具体平台。详见 [`PRD.md §5`](PRD.md#5-身份模型重要)。
+> 2. **代码质量** —— 业务规则只有一份；纯逻辑全部有单测；一条命令做自检。
+> 3. **可移植性** —— 将来要去 React Native / Web / Flutter，只需要重写 `miniprogram/platform/` 这一薄层，`shared/` 与业务流程不动。
 >
 > 详见 [`docs/architecture.md`](docs/architecture.md)。
 
@@ -79,8 +80,8 @@ App({
 
 打开开发者工具顶部 **云开发** → **数据库**：
 
-1. 新建 4 个集合：`users`、`items`、`swipes`、`matches`
-2. 按 [`docs/cloudbase-indexes.md`](docs/cloudbase-indexes.md) 建索引（包括 `swipes` 唯一复合索引、`matches.pairKey` 唯一索引——**必须**）
+1. 新建 **5 个** 集合：`users`、`identities`、`items`、`swipes`、`matches`
+2. 按 [`docs/cloudbase-indexes.md`](docs/cloudbase-indexes.md) 建索引（包括 `identities.(provider,providerUid)` 唯一索引、`swipes.(fromItemId,toItemId)` 唯一索引、`matches.pairKey` 唯一索引——**三条必须**）
 3. 按 [`docs/cloudbase-security-rules.jsonc`](docs/cloudbase-security-rules.jsonc) 配权限
 
 ### 5. 部署云函数

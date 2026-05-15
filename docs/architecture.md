@@ -39,15 +39,51 @@
                        │
 ┌──────────────────────▼───────────────────────────────────────┐
 │  Shared（平台无关纯逻辑，单一真理源）                            │
-│  - shared/constants     ：业务常量（价格阈值、字段长度等）       │
-│  - shared/domain/credit ：信用分 → 等级                          │
-│  - shared/domain/pairKey：匹配对键                                │
-│  - shared/domain/price  ：价差判定                                │
-│  - shared/validators/*  ：物品 / 资料 / swipe 校验                 │
-│  - shared/respond       ：云函数统一响应壳                        │
+│  - shared/constants            ：业务常量 + PROVIDER + COLLECTION │
+│  - shared/domain/credit        ：信用分 → 等级                    │
+│  - shared/domain/pairKey       ：匹配对键                          │
+│  - shared/domain/price         ：价差判定                          │
+│  - shared/domain/identity      ：身份层（provider / userId 派生）  │
+│  - shared/server/resolveUserId ：云函数侧"当前 userId"统一入口     │
+│  - shared/validators/*         ：物品 / 资料 / swipe 校验           │
+│  - shared/respond              ：云函数统一响应壳                  │
 │  ★ 仅依赖 ECMAScript 内置。小程序、云函数、未来后端、RN 都引用。    │
 └──────────────────────────────────────────────────────────────┘
 ```
+
+## 2.5 身份层（Identity layer）
+
+身份层把"登录方式（provider）+ 该方式下的唯一 id（providerUid）"映射到**平台无关的 `userId`**。业务表（items / swipes / matches）只认 `userId`，与登录方式完全解耦。
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ provider:    wechat       phone        email      apple   ...    │
+│ providerUid: openid       手机号       邮箱       sub             │
+│                  │           │           │          │             │
+│                  └──── identities 表（唯一索引 provider+providerUid） │
+│                                        │                          │
+│                                        ▼                          │
+│                                 users.userId                      │
+│                                        │                          │
+│             ┌──────────────────────────┼──────────────────────┐    │
+│             ▼                          ▼                       ▼    │
+│       items.ownerUserId      swipes.fromUserId       matches.userAUserId / userBUserId │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+派生规则（`shared/domain/identity.js`）：
+
+| provider | userId 派生 | 备注 |
+|----------|------------|------|
+| `wechat` | 直接等于 `openid` | 零成本兼容历史微信数据 |
+| 其它 | UUID v4（32 位十六进制） | 由 `generateUserId()` 生成 |
+
+启用顺序：
+1. **现在**：云函数 `login` 只接受 `provider = wechat`，且 `providerUid` 强制为 `wxContext.OPENID`，前端无法伪造。
+2. **将来加手机号 / 邮箱 / Apple ID**：可以走两条路
+   - 在云函数里接：要求**前端必须先经过一个可信验证渠道**（云开发暂未直接支持手机号验证码，可以接入第三方短信网关，但 secret 要写在云函数）；
+   - 走独立后端：在 `identities` 表里 upsert 一条 `(phone, +86...)` → 新 `userId`；前端 `services/auth.js` 已经预留了 `loginWithPhone()`。
+3. **同账号绑定多种登录方式**：在用户已登录后，调用一个"绑定 provider" 云函数，把新 `(provider, providerUid)` 写到当前 `userId` 名下。当前 PRD v1.1 候选。
 
 ## 3. `shared/` 的同步机制
 
@@ -122,9 +158,11 @@ npm run verify   # sync + check + test
 |------|------|
 | 建一个 Node/Koa 工程 | 直接 `require("../barter-miniapp/shared")` 复用全部领域逻辑 |
 | 把每个 `cloudfunctions/<fn>/index.js` 改写成 HTTP 路由 | 业务校验、DB 操作不变 |
+| **改写 `shared/server/resolveUserId.js`** | 当前实现读 `wxContext.OPENID`；独立后端应该读 HTTP `Authorization` 头里的 JWT → 解出 `userId` |
+| 启用其它 provider | `identities` 表已经准备好；按需新增 `login/phone`、`login/email`、`login/apple` 等路由，调 `shared.deriveUserId` |
 | 小程序端只换 `platform/cloud.js` | 改为 `axios.post(url, data)`，返回结构保持 `{success, code, message, ...}` 即可 |
 
-> 因为云函数和服务端都依赖 `shared/`，**领域规则不会出现"两份代码漂移"的风险**。
+> 因为云函数和服务端都依赖 `shared/`，**领域规则不会出现"两份代码漂移"的风险**；同时 `users / identities / items / swipes / matches` 五张表结构无需改动。
 
 ## 7. 测试策略
 
@@ -143,8 +181,9 @@ npm run verify   # sync + check + test
 
 ```
 shared/                  # 平台无关纯逻辑（真理源）
-├── constants.js
-├── domain/{credit,pairKey,price}.js
+├── constants.js                ← ITEM/PROFILE/MATCH/STATUS/PROVIDER/COLLECTION/ERROR_CODE
+├── domain/{credit,pairKey,price,identity}.js
+├── server/resolveUserId.js     ← 云函数侧"当前 userId"
 ├── validators/{item,profile,swipe}.js
 ├── respond.js
 └── index.js
