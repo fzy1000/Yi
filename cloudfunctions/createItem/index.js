@@ -1,23 +1,23 @@
 const cloud = require("wx-server-sdk");
 const shared = require("./shared");
 const { ok, unauthorized, validation } = shared.respond;
+const { COLLECTION } = shared;
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
 exports.main = async (event) => {
   const wxContext = cloud.getWXContext();
-  if (!wxContext.OPENID) {
-    return unauthorized();
-  }
-  const v = shared.validateCreateItem(event);
-  if (!v.ok) {
-    return validation(v.message);
-  }
   const db = cloud.database();
+  const userId = await shared.resolveUserId({ wxContext, db });
+  if (!userId) return unauthorized();
+
+  const v = shared.validateCreateItem(event);
+  if (!v.ok) return validation(v.message);
+
   const now = Date.now();
-  const res = await db.collection("items").add({
+  const res = await db.collection(COLLECTION.ITEMS).add({
     data: {
-      ownerOpenId: wxContext.OPENID,
+      ownerUserId: userId,
       images: v.normalized.images,
       description: v.normalized.description,
       tags: v.normalized.tags,

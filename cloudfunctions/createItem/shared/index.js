@@ -6,18 +6,22 @@ const constants = require("./constants");
 const credit = require("./domain/credit");
 const pairKey = require("./domain/pairKey");
 const price = require("./domain/price");
+const identity = require("./domain/identity");
 const itemValidator = require("./validators/item");
 const profileValidator = require("./validators/profile");
 const swipeValidator = require("./validators/swipe");
 const respond = require("./respond");
+const { resolveUserId } = require("./server/resolveUserId");
 
 module.exports = {
   ...constants,
   ...credit,
   ...pairKey,
   ...price,
+  ...identity,
   ...itemValidator,
   ...profileValidator,
   ...swipeValidator,
-  respond
+  respond,
+  resolveUserId
 };

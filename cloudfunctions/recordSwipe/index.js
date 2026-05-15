@@ -1,6 +1,7 @@
 const cloud = require("wx-server-sdk");
 const shared = require("./shared");
 const { ok, unauthorized, validation, notFound, forbidden } = shared.respond;
+const { COLLECTION } = shared;
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
@@ -8,8 +9,10 @@ const { ITEM, SWIPE_ACTION } = shared.STATUS;
 
 exports.main = async (event) => {
   const wxContext = cloud.getWXContext();
-  const openid = wxContext.OPENID;
-  if (!openid) return unauthorized();
+  const db = cloud.database();
+  const _ = db.command;
+  const userId = await shared.resolveUserId({ wxContext, db });
+  if (!userId) return unauthorized();
 
   const fromItemId = String(event.fromItemId || "").trim();
   const toItemId = String(event.toItemId || "").trim();
@@ -20,12 +23,10 @@ exports.main = async (event) => {
   const av = shared.validateSwipeAction(action);
   if (!av.ok) return validation(av.message);
 
-  const db = cloud.database();
-  const _ = db.command;
-  const items = db.collection("items");
-  const swipes = db.collection("swipes");
-  const matches = db.collection("matches");
-  const users = db.collection("users");
+  const items = db.collection(COLLECTION.ITEMS);
+  const swipes = db.collection(COLLECTION.SWIPES);
+  const matches = db.collection(COLLECTION.MATCHES);
+  const users = db.collection(COLLECTION.USERS);
   const now = Date.now();
 
   const [fromRes, toRes] = await Promise.all([
@@ -37,8 +38,8 @@ exports.main = async (event) => {
   const fromItem = fromRes.data;
   const toItem = toRes.data;
 
-  if (fromItem.ownerOpenId !== openid) return forbidden("无权限操作该物品");
-  if (toItem.ownerOpenId === openid) return validation("不能选择自己的物品");
+  if (fromItem.ownerUserId !== userId) return forbidden("无权限操作该物品");
+  if (toItem.ownerUserId === userId) return validation("不能选择自己的物品");
   if (fromItem.status !== ITEM.ACTIVE || toItem.status !== ITEM.ACTIVE) {
     return validation("仅可匹配上架中的物品");
   }
@@ -46,7 +47,7 @@ exports.main = async (event) => {
     return validation(`候选物品价格差超过 ${shared.MATCH.PRICE_DIFF_RATIO_MAX * 100}%`);
   }
 
-  await upsertSwipe(swipes, { fromOpenId: openid, fromItemId, toItemId, action, now });
+  await upsertSwipe(swipes, { fromUserId: userId, fromItemId, toItemId, action, now });
 
   if (action !== SWIPE_ACTION.LIKE) {
     return ok({ matched: false });
@@ -64,35 +65,26 @@ exports.main = async (event) => {
     return ok({ matched: false });
   }
 
-  const matched = await upsertMatch(matches, {
-    fromItemId,
-    toItemId,
-    fromItem,
-    toItem,
-    now
-  });
+  const matched = await upsertMatch(matches, { fromItemId, toItemId, fromItem, toItem, now });
 
   if (matched.changed) {
     await Promise.all([
       items.doc(fromItemId).update({ data: { status: ITEM.MATCHED, updatedAt: now } }).catch(() => null),
       items.doc(toItemId).update({ data: { status: ITEM.MATCHED, updatedAt: now } }).catch(() => null),
-      users.doc(fromItem.ownerOpenId).update({ data: { matchedCount: _.inc(1), updatedAt: now } }).catch(() => null),
-      users.doc(toItem.ownerOpenId).update({ data: { matchedCount: _.inc(1), updatedAt: now } }).catch(() => null)
+      users.doc(fromItem.ownerUserId).update({ data: { matchedCount: _.inc(1), updatedAt: now } }).catch(() => null),
+      users.doc(toItem.ownerUserId).update({ data: { matchedCount: _.inc(1), updatedAt: now } }).catch(() => null)
     ]);
   }
 
   return ok({ matched: true });
 };
 
-async function upsertSwipe(swipes, { fromOpenId, fromItemId, toItemId, action, now }) {
-  const existing = await swipes
-    .where({ fromItemId, toItemId })
-    .limit(1)
-    .get();
+async function upsertSwipe(swipes, { fromUserId, fromItemId, toItemId, action, now }) {
+  const existing = await swipes.where({ fromItemId, toItemId }).limit(1).get();
   if (existing.data && existing.data.length > 0) {
     await swipes.doc(existing.data[0]._id).update({ data: { action, createdAt: now } });
   } else {
-    await swipes.add({ data: { fromOpenId, fromItemId, toItemId, action, createdAt: now } });
+    await swipes.add({ data: { fromUserId, fromItemId, toItemId, action, createdAt: now } });
   }
 }
 
@@ -105,8 +97,8 @@ async function upsertMatch(matches, { fromItemId, toItemId, fromItem, toItem, no
         pairKey,
         itemAId: fromItemId,
         itemBId: toItemId,
-        userAOpenId: fromItem.ownerOpenId,
-        userBOpenId: toItem.ownerOpenId,
+        userAUserId: fromItem.ownerUserId,
+        userBUserId: toItem.ownerUserId,
         status: shared.STATUS.MATCH.MATCHED,
         createdAt: now,
         matchedAt: now

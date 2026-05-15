@@ -1,6 +1,7 @@
 const cloud = require("wx-server-sdk");
 const shared = require("./shared");
 const { ok, unauthorized, validation, notFound, forbidden } = shared.respond;
+const { COLLECTION } = shared;
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
@@ -8,22 +9,22 @@ const { ITEM, SWIPE_ACTION, MATCH } = shared.STATUS;
 
 exports.main = async (event) => {
   const wxContext = cloud.getWXContext();
-  const openid = wxContext.OPENID;
-  if (!openid) return unauthorized();
+  const db = cloud.database();
+  const _ = db.command;
+  const userId = await shared.resolveUserId({ wxContext, db });
+  if (!userId) return unauthorized();
 
   const targetItemId = String(event.targetItemId || "").trim();
   if (!targetItemId) return validation("缺少 targetItemId");
 
-  const db = cloud.database();
-  const _ = db.command;
-  const items = db.collection("items");
-  const swipes = db.collection("swipes");
-  const users = db.collection("users");
-  const matches = db.collection("matches");
+  const items = db.collection(COLLECTION.ITEMS);
+  const swipes = db.collection(COLLECTION.SWIPES);
+  const users = db.collection(COLLECTION.USERS);
+  const matches = db.collection(COLLECTION.MATCHES);
 
   const targetRes = await items.doc(targetItemId).get().catch(() => null);
   if (!targetRes || !targetRes.data) return notFound("目标物品不存在");
-  if (targetRes.data.ownerOpenId !== openid) return forbidden("无权限查看该物品喜欢记录");
+  if (targetRes.data.ownerUserId !== userId) return forbidden("无权限查看该物品喜欢记录");
 
   const swipeRes = await swipes
     .where({ toItemId: targetItemId, action: SWIPE_ACTION.LIKE })
@@ -40,7 +41,7 @@ exports.main = async (event) => {
     .get();
   const itemMap = indexBy(fromItemsRes.data || [], "_id");
 
-  const ownerIds = unique((fromItemsRes.data || []).map((it) => it.ownerOpenId));
+  const ownerIds = unique((fromItemsRes.data || []).map((it) => it.ownerUserId));
   let userMap = {};
   if (ownerIds.length > 0) {
     const userRes = await users.where({ _id: _.in(ownerIds) }).get();
@@ -57,9 +58,9 @@ exports.main = async (event) => {
   const list = rawList
     .map((r) => {
       const fromItem = itemMap[r.fromItemId];
-      if (!fromItem || fromItem.ownerOpenId === openid) return null;
+      if (!fromItem || fromItem.ownerUserId === userId) return null;
       const pk = shared.getPairKey(r.fromItemId, targetItemId);
-      const fromUser = userMap[fromItem.ownerOpenId] || {
+      const fromUser = userMap[fromItem.ownerUserId] || {
         nickName: "微信用户",
         avatarUrl: "",
         creditScore: shared.PROFILE.CREDIT_INIT,

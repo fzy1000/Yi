@@ -51,10 +51,30 @@ const ERROR_CODE = Object.freeze({
   INTERNAL: "INTERNAL"
 });
 
+// 身份提供方枚举。前后端、未来的独立后端都通过这里取值，禁止硬编码字符串。
+const PROVIDER = Object.freeze({
+  WECHAT: "wechat",
+  PHONE: "phone",
+  EMAIL: "email",
+  APPLE: "apple",
+  GOOGLE: "google"
+});
+
+// 集合名常量。统一在这里登记，避免拼写漂移。
+const COLLECTION = Object.freeze({
+  USERS: "users",
+  IDENTITIES: "identities",
+  ITEMS: "items",
+  SWIPES: "swipes",
+  MATCHES: "matches"
+});
+
 module.exports = {
   ITEM,
   PROFILE,
   MATCH,
   STATUS,
-  ERROR_CODE
+  ERROR_CODE,
+  PROVIDER,
+  COLLECTION
 };
