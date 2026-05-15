@@ -1,25 +1,143 @@
+.empty {
+  text-align: center;
+  padding: 120rpx 0;
+}
+
+.mt {
+  margin-top: 24rpx;
+}
+
+.stack {
+  position: relative;
+  height: 880rpx;
+  margin-top: 16rpx;
+}
+
+.swipe-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 880rpx;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.back-card {
+  transform: scale(0.96);
+  opacity: 0.7;
+  z-index: 0;
+}
+
+.top-card {
+  z-index: 1;
+}
+
+.animated {
+  transition: transform 0.25s ease;
+}
+
 .cover {
   width: 100%;
-  height: 420rpx;
-  border-radius: 12rpx;
+  height: 600rpx;
+  background: #e5e7eb;
+}
+
+.info {
+  padding: 22rpx;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
 }
 
 .price {
-  margin-top: 16rpx;
-  font-size: 36rpx;
-  font-weight: 600;
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.diff {
+  margin-top: -4rpx;
 }
 
 .desc {
-  margin-top: 8rpx;
+  color: #1f2937;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
-.btn-row {
+.tags {
   display: flex;
-  gap: 14rpx;
-  margin-top: 22rpx;
+  flex-wrap: wrap;
+  gap: 8rpx;
 }
 
-.half {
-  flex: 1;
+.tag {
+  font-size: 22rpx;
+  background: #f3f4f6;
+  color: #4b5563;
+  padding: 2rpx 12rpx;
+  border-radius: 6rpx;
+}
+
+.badge {
+  position: absolute;
+  top: 30rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 12rpx;
+  font-size: 36rpx;
+  font-weight: 700;
+  border: 6rpx solid currentColor;
+  letter-spacing: 4rpx;
+}
+
+.like-badge {
+  right: 30rpx;
+  color: #16a34a;
+  transform: rotate(15deg);
+}
+
+.dislike-badge {
+  left: 30rpx;
+  color: #dc2626;
+  transform: rotate(-15deg);
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 80rpx;
+  margin-top: 40rpx;
+}
+
+.action-btn {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 60rpx;
+  font-weight: 700;
+  box-shadow: 0 8rpx 20rpx rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+}
+
+.action-btn.dislike {
+  color: #dc2626;
+}
+
+.action-btn.like {
+  color: #16a34a;
+}
+
+.progress {
+  text-align: center;
+  margin-top: 24rpx;
 }
