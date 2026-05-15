@@ -1,25 +1,14 @@
 const cloud = require("wx-server-sdk");
+const shared = require("./shared");
+const { ok, unauthorized } = shared.respond;
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
-
-function getCreditLevel(score) {
-  if (score >= 90) {
-    return "A";
-  }
-  if (score >= 75) {
-    return "B";
-  }
-  if (score >= 60) {
-    return "C";
-  }
-  return "D";
-}
 
 exports.main = async (event) => {
   const wxContext = cloud.getWXContext();
   const openid = wxContext.OPENID;
   if (!openid) {
-    return { success: false, message: "未获取到登录身份" };
+    return unauthorized("未获取到登录身份");
   }
   const db = cloud.database();
   const users = db.collection("users");
@@ -33,33 +22,28 @@ exports.main = async (event) => {
       nickName: userInfo.nickName || "微信用户",
       avatarUrl: userInfo.avatarUrl || "",
       bio: "",
-      creditScore: 100,
-      creditLevel: getCreditLevel(100),
+      creditScore: shared.PROFILE.CREDIT_INIT,
+      creditLevel: shared.getCreditLevel(shared.PROFILE.CREDIT_INIT),
       matchedCount: 0,
       complaintCount: 0,
       createdAt: now,
       updatedAt: now
     };
     await users.doc(openid).set({ data: doc });
-    return { success: true, openid, user: doc };
+    return ok({ openid, user: doc });
   }
 
   const data = current.data;
+  const nickName = userInfo.nickName || data.nickName;
+  const avatarUrl = userInfo.avatarUrl || data.avatarUrl;
+  const creditLevel = shared.getCreditLevel(shared.clampCreditScore(data.creditScore));
+
   await users.doc(openid).update({
-    data: {
-      nickName: userInfo.nickName || data.nickName,
-      avatarUrl: userInfo.avatarUrl || data.avatarUrl,
-      creditLevel: getCreditLevel(data.creditScore || 100),
-      updatedAt: now
-    }
+    data: { nickName, avatarUrl, creditLevel, updatedAt: now }
   });
-  return {
-    success: true,
+
+  return ok({
     openid,
-    user: {
-      ...data,
-      nickName: userInfo.nickName || data.nickName,
-      avatarUrl: userInfo.avatarUrl || data.avatarUrl
-    }
-  };
+    user: { ...data, nickName, avatarUrl, creditLevel }
+  });
 };

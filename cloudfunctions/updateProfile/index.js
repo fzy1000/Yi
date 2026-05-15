@@ -1,32 +1,25 @@
 const cloud = require("wx-server-sdk");
+const shared = require("./shared");
+const { ok, unauthorized, validation, notFound } = shared.respond;
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
 exports.main = async (event) => {
   const wxContext = cloud.getWXContext();
   const openid = wxContext.OPENID;
-  if (!openid) {
-    return { success: false, message: "未登录" };
-  }
+  if (!openid) return unauthorized();
 
-  const bio = String(event.bio || "").trim();
-  if (bio.length > 150) {
-    return { success: false, message: "简介不能超过 150 字" };
-  }
+  const v = shared.validateUpdateProfile(event);
+  if (!v.ok) return validation(v.message);
 
   const db = cloud.database();
   const users = db.collection("users");
-  const now = Date.now();
   const userRes = await users.doc(openid).get().catch(() => null);
-  if (!userRes || !userRes.data) {
-    return { success: false, message: "用户不存在，请先登录" };
-  }
+  if (!userRes || !userRes.data) return notFound("用户不存在，请先登录");
 
   await users.doc(openid).update({
-    data: {
-      bio,
-      updatedAt: now
-    }
+    data: { bio: v.normalized.bio, updatedAt: Date.now() }
   });
-  return { success: true };
+
+  return ok();
 };
