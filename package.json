@@ -1,0 +1,17 @@
+{
+  "name": "barter-miniapp",
+  "version": "0.2.0",
+  "private": true,
+  "description": "以物换物 MVP：微信小程序 + 云开发（云函数 + 云数据库 + 云存储）。三层架构（shared/platform/services），便于移植到 RN/Web/独立后端。",
+  "scripts": {
+    "sync": "node scripts/sync-shared.js",
+    "check": "node scripts/check.js",
+    "test": "node --test tests/*.test.js",
+    "verify": "npm run sync && npm run check && npm test",
+    "postinstall": "node scripts/sync-shared.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

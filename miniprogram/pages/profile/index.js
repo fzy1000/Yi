@@ -1,4 +1,6 @@
-const { call } = require("../../services/api");
+const { ui, nav } = require("../../platform");
+const api = require("../../services/api");
+const userStore = require("../../stores/userStore");
 
 const DEFAULT_AVATAR = "https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0";
 
@@ -17,21 +19,21 @@ Page({
   async loadProfile() {
     this.setData({ loading: true });
     try {
-      const result = await call("getProfile", { limit: 5 });
+      const result = await api.getProfile({ limit: 5 });
+      userStore.patchUser(result.profile);
       this.setData({
         profile: result.profile,
         recentItems: result.recentItems || [],
         bioInput: (result.profile && result.profile.bio) || "",
         loading: false
       });
-    } catch (error) {
+    } catch (err) {
       this.setData({ loading: false });
-      const msg = String((error && error.message) || "");
-      if (msg.includes("未登录") || msg.includes("请先登录")) {
-        wx.redirectTo({ url: "/pages/login/index" });
+      if (err && (err.code === "UNAUTHORIZED" || /未登录|请先登录/.test(err.message || ""))) {
+        nav.redirectTo("/pages/login/index");
         return;
       }
-      wx.showToast({ title: msg || "加载失败", icon: "none" });
+      ui.error(err);
     }
   },
   onEditBio() {
@@ -48,18 +50,17 @@ Page({
   },
   async onSaveBio() {
     try {
-      await call("updateProfile", { bio: this.data.bioInput });
+      await api.updateProfile({ bio: this.data.bioInput });
       this.setData({ editingBio: false });
-      wx.showToast({ title: "已保存", icon: "success" });
+      ui.success("已保存");
       this.loadProfile();
-    } catch (error) {
-      const msg = (error && error.message) || "保存失败";
-      wx.showToast({ title: msg, icon: "none" });
+    } catch (err) {
+      ui.error(err);
     }
   },
   onItemTap(e) {
     const id = e.currentTarget.dataset.id;
     if (!id) return;
-    wx.navigateTo({ url: `/pages/items/detail/index?id=${id}` });
+    nav.navigateTo(`/pages/items/detail/index?id=${id}`);
   }
 });

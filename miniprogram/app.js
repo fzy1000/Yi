@@ -1,14 +1,14 @@
-const { initCloud } = require("./utils/cloud");
+const { cloud } = require("./platform");
+const userStore = require("./stores/userStore");
 
 App({
   globalData: {
-    userInfo: null,
-    openid: "",
     envId: "your-cloud-env-id"
   },
   onLaunch() {
     try {
-      initCloud(this.globalData.envId);
+      cloud.initCloud(this.globalData.envId);
+      userStore.hydrate();
     } catch (e) {
       console.error("[app] onLaunch", e);
     }
