@@ -1,6 +1,7 @@
-const { call } = require("../../../services/api");
+const { ui, nav } = require("../../../platform");
+const api = require("../../../services/api");
 
-const SWIPE_THRESHOLD = 80; // px
+const SWIPE_THRESHOLD = 80;
 const MAX_OFFSET = 200;
 
 Page({
@@ -10,7 +11,6 @@ Page({
     index: 0,
     loading: true,
     busy: false,
-    // 顶层卡片偏移
     offsetX: 0,
     offsetY: 0,
     rotate: 0,
@@ -20,10 +20,10 @@ Page({
   },
 
   onLoad(query) {
-    const baseItemId = query && query.baseItemId;
+    const baseItemId = (query && query.baseItemId) || "";
     if (!baseItemId) {
-      wx.showToast({ title: "缺少基准物品", icon: "none" });
-      setTimeout(() => wx.navigateBack(), 500);
+      ui.toast("缺少基准物品");
+      setTimeout(() => nav.back(), 500);
       return;
     }
     this.setData({ baseItemId });
@@ -33,7 +33,7 @@ Page({
   async loadCandidates() {
     this.setData({ loading: true });
     try {
-      const result = await call("getMatchCandidates", { baseItemId: this.data.baseItemId });
+      const result = await api.getMatchCandidates({ baseItemId: this.data.baseItemId });
       this.setData({
         candidates: result.candidates || [],
         index: 0,
@@ -41,9 +41,8 @@ Page({
         offsetY: 0,
         rotate: 0
       });
-    } catch (e) {
-      const msg = (e && e.message) || "加载失败";
-      wx.showToast({ title: msg, icon: "none" });
+    } catch (err) {
+      ui.error(err);
     } finally {
       this.setData({ loading: false });
     }
@@ -56,11 +55,7 @@ Page({
   onTouchStart(e) {
     if (this.data.busy) return;
     const t = e.touches[0];
-    this.setData({
-      startX: t.clientX,
-      startY: t.clientY,
-      dragging: true
-    });
+    this.setData({ startX: t.clientX, startY: t.clientY, dragging: true });
   },
 
   onTouchMove(e) {
@@ -70,11 +65,7 @@ Page({
     let dy = t.clientY - this.data.startY;
     if (dx > MAX_OFFSET) dx = MAX_OFFSET;
     if (dx < -MAX_OFFSET) dx = -MAX_OFFSET;
-    this.setData({
-      offsetX: dx,
-      offsetY: dy / 2,
-      rotate: dx / 20
-    });
+    this.setData({ offsetX: dx, offsetY: dy / 2, rotate: dx / 20 });
   },
 
   onTouchEnd() {
@@ -106,26 +97,22 @@ Page({
       rotate: action === "like" ? 20 : -20
     });
     try {
-      const res = await call("recordSwipe", {
+      const res = await api.recordSwipe({
         fromItemId: this.data.baseItemId,
         toItemId: candidate._id,
         action
       });
       if (res.matched) {
-        wx.showModal({
+        await ui.confirm({
           title: "匹配成功",
-          content: `你和对方的物品形成了双向喜欢，快去联系完成交换吧！`,
-          showCancel: false,
-          success: () => {
-            // 匹配成功后通常基准物品已变 matched，关闭并刷新上游
-            wx.navigateBack();
-          }
+          content: "你和对方的物品形成了双向喜欢，快去联系完成交换吧！",
+          showCancel: false
         });
+        nav.back();
         return;
       }
-    } catch (e) {
-      const msg = (e && e.message) || "操作失败";
-      wx.showToast({ title: msg, icon: "none" });
+    } catch (err) {
+      ui.error(err);
     } finally {
       this.advanceCard();
     }
@@ -146,6 +133,6 @@ Page({
   },
 
   onBack() {
-    wx.navigateBack();
+    nav.back();
   }
 });

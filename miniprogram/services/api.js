@@ -1,30 +1,25 @@
-const { ensureCloud } = require("../utils/cloud");
+// 业务级 API：一个云函数对应一个具名方法。
+// 优点：
+//   1) 页面不必记函数名字符串；
+//   2) IDE/CR 时能直接跳转；
+//   3) 后期把 callFunction 替换为 HTTP 时只改这里一个文件。
 
-function call(name, data = {}) {
-  if (!ensureCloud()) {
-    return Promise.reject(new Error("云开发未初始化，请稍后再试"));
-  }
-  return wx.cloud
-    .callFunction({ name, data })
-    .then((res) => {
-      const result = res && res.result ? res.result : {};
-      if (result.success === false) {
-        const err = new Error(result.message || "请求失败");
-        err.code = result.code || "BUSINESS_ERROR";
-        return Promise.reject(err);
-      }
-      return result;
-    })
-    .catch((err) => {
-      if (err && err.code) {
-        return Promise.reject(err);
-      }
-      const e = new Error((err && err.errMsg) || (err && err.message) || "网络异常，请稍后再试");
-      e.code = "NETWORK_ERROR";
-      return Promise.reject(e);
-    });
-}
+const { cloud } = require("../platform");
+
+const call = (name) => (data = {}) => cloud.callFunction(name, data);
 
 module.exports = {
-  call
+  login: call("login"),
+  getProfile: call("getProfile"),
+  updateProfile: call("updateProfile"),
+
+  createItem: call("createItem"),
+  listMyItems: call("listMyItems"),
+  getItemDetail: call("getItemDetail"),
+
+  getMatchCandidates: call("getMatchCandidates"),
+  recordSwipe: call("recordSwipe"),
+
+  listIncomingLikes: call("listIncomingLikes"),
+  respondIncomingLike: call("respondIncomingLike")
 };

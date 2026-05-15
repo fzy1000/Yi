@@ -1,4 +1,5 @@
-const { call } = require("../../../services/api");
+const { ui, nav } = require("../../../platform");
+const api = require("../../../services/api");
 
 const DEFAULT_AVATAR = "https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0";
 
@@ -13,10 +14,10 @@ Page({
   },
 
   onLoad(query) {
-    const targetItemId = query && query.targetItemId;
+    const targetItemId = (query && query.targetItemId) || "";
     if (!targetItemId) {
-      wx.showToast({ title: "缺少目标物品", icon: "none" });
-      setTimeout(() => wx.navigateBack(), 500);
+      ui.toast("缺少目标物品");
+      setTimeout(() => nav.back(), 500);
       return;
     }
     this.setData({ targetItemId });
@@ -31,14 +32,10 @@ Page({
   async loadList() {
     this.setData({ loading: true });
     try {
-      const result = await call("listIncomingLikes", { targetItemId: this.data.targetItemId });
-      this.setData({
-        list: result.list || [],
-        loaded: true
-      });
-    } catch (e) {
-      const msg = (e && e.message) || "加载失败";
-      wx.showToast({ title: msg, icon: "none" });
+      const result = await api.listIncomingLikes({ targetItemId: this.data.targetItemId });
+      this.setData({ list: result.list || [], loaded: true });
+    } catch (err) {
+      ui.error(err);
     } finally {
       this.setData({ loading: false });
     }
@@ -49,24 +46,23 @@ Page({
     if (!fromItemId || this.data.processingId) return;
     this.setData({ processingId: fromItemId });
     try {
-      const res = await call("respondIncomingLike", {
+      const res = await api.respondIncomingLike({
         targetItemId: this.data.targetItemId,
         fromItemId,
         action: "like"
       });
       if (res.matched) {
-        wx.showModal({
+        await ui.confirm({
           title: "匹配成功",
           content: "双方都喜欢对方的物品，去联系完成交换吧！",
           showCancel: false
         });
       } else {
-        wx.showToast({ title: "已回赞", icon: "success" });
+        ui.success("已回赞");
       }
       this.loadList();
     } catch (err) {
-      const msg = (err && err.message) || "操作失败";
-      wx.showToast({ title: msg, icon: "none" });
+      ui.error(err);
     } finally {
       this.setData({ processingId: "" });
     }
@@ -77,16 +73,15 @@ Page({
     if (!fromItemId || this.data.processingId) return;
     this.setData({ processingId: fromItemId });
     try {
-      await call("respondIncomingLike", {
+      await api.respondIncomingLike({
         targetItemId: this.data.targetItemId,
         fromItemId,
         action: "dislike"
       });
-      wx.showToast({ title: "已忽略", icon: "none" });
+      ui.toast("已忽略");
       this.loadList();
     } catch (err) {
-      const msg = (err && err.message) || "操作失败";
-      wx.showToast({ title: msg, icon: "none" });
+      ui.error(err);
     } finally {
       this.setData({ processingId: "" });
     }
@@ -95,6 +90,6 @@ Page({
   onPreviewItem(e) {
     const fromItemId = e.currentTarget.dataset.fromid;
     if (!fromItemId) return;
-    wx.navigateTo({ url: `/pages/items/detail/index?id=${fromItemId}` });
+    nav.navigateTo(`/pages/items/detail/index?id=${fromItemId}`);
   }
 });
