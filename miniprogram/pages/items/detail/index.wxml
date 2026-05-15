@@ -1,18 +1,41 @@
 <view class="container" wx:if="{{item}}">
   <view class="card">
-    <swiper indicator-dots="{{item.images.length > 1}}" class="swiper">
-      <swiper-item wx:for="{{item.images}}" wx:key="*this">
-        <image src="{{item}}" mode="aspectFill" class="slide-img" />
+    <swiper class="swiper" indicator-dots="{{item.images.length > 1}}" autoplay="{{false}}" circular>
+      <swiper-item wx:for="{{item.images}}" wx:for-item="imgUrl" wx:key="*this">
+        <image
+          src="{{imgUrl}}"
+          class="image-fill"
+          mode="aspectFill"
+          data-url="{{imgUrl}}"
+          bindtap="onPreviewImage"
+        />
       </swiper-item>
     </swiper>
-    <view class="price">￥{{item.price}}</view>
-    <view class="desc">{{item.description}}</view>
-    <view class="tags">
-      <text wx:for="{{item.tags}}" wx:key="*this" class="tag">{{item}}</text>
+
+    <view class="title-row">
+      <view class="price">￥{{item.price}}</view>
+      <view class="status status-{{item.status}}">{{item.status}}</view>
     </view>
-    <view class="subtitle">状态：{{item.status}}</view>
+    <view class="desc">{{item.description}}</view>
+
+    <view class="tags" wx:if="{{item.tags && item.tags.length > 0}}">
+      <view wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="tag">{{tag}}</view>
+    </view>
   </view>
 
-  <view class="btn-primary space" bindtap="onGoSwipe">去匹配</view>
-  <view class="btn-secondary space" bindtap="onGoIncoming">谁想和我换</view>
+  <view class="card mt" wx:if="{{isOwner}}">
+    <view class="section-title">匹配操作</view>
+    <view class="btn-primary" bindtap="onSwipeTap">去匹配候选物品</view>
+    <view class="btn-secondary mt-small" bindtap="onIncomingTap">查看喜欢我的</view>
+  </view>
+
+  <view class="card mt" wx:if="{{!isOwner}}">
+    <view class="subtitle">仅物品拥有者可对此物品发起匹配。</view>
+  </view>
+</view>
+
+<view class="container" wx:if="{{!item && !loading}}">
+  <view class="card">
+    <view class="subtitle">物品已不存在或被删除。</view>
+  </view>
 </view>

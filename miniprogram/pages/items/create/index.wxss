@@ -1,56 +1,86 @@
-.field-title {
-  font-size: 28rpx;
-  margin-bottom: 12rpx;
+.mt {
   margin-top: 20rpx;
-  font-weight: 600;
 }
 
-.images {
+.section-title {
+  font-weight: 600;
+  margin-bottom: 14rpx;
+}
+
+.counter {
+  text-align: right;
+  margin-top: 6rpx;
+}
+
+.image-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 12rpx;
+  gap: 14rpx;
 }
 
-.img-wrap {
-  width: 150rpx;
+.image-slot {
+  position: relative;
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  background: #f3f4f6;
 }
 
-.img {
-  width: 150rpx;
-  height: 150rpx;
-  border-radius: 10rpx;
+.image-fill {
+  width: 100%;
+  height: 100%;
 }
 
 .remove {
-  color: #dc2626;
-  font-size: 22rpx;
+  position: absolute;
+  top: 4rpx;
+  right: 4rpx;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 20rpx;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  text-align: center;
+  line-height: 40rpx;
+  font-size: 28rpx;
 }
 
-.add-btn {
-  width: 150rpx;
-  height: 150rpx;
-  background: #eef2ff;
-  border-radius: 10rpx;
-  color: #4338ca;
+.add-slot {
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 2rpx dashed #cbd5e1;
+  background: #f9fafb;
 }
 
-.input,
+.add-icon {
+  font-size: 56rpx;
+  color: #9ca3af;
+}
+
 .textarea {
   width: 100%;
-  border: 2rpx solid #e5e7eb;
-  border-radius: 12rpx;
-  padding: 18rpx;
+  min-height: 200rpx;
   box-sizing: border-box;
-  background: #fff;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 10rpx;
+  padding: 14rpx;
 }
 
-.textarea {
-  min-height: 180rpx;
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 10rpx;
+  padding: 14rpx;
 }
 
-.submit {
-  margin-top: 28rpx;
+.submit-bar {
+  margin-top: 32rpx;
+  padding-bottom: 40rpx;
+}
+
+.disabled {
+  opacity: 0.6;
 }

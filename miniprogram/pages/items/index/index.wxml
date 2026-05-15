@@ -1,18 +1,31 @@
 <view class="container">
-  <view class="btn-primary" bindtap="onCreateTap">+ 发布新物品</view>
-
-  <view wx:if="{{loading}}" class="subtitle list-space">加载中...</view>
-
-  <view wx:if="{{!loading && items.length === 0}}" class="card list-space">
-    <view class="subtitle">还没有发布任何物品，点击上方按钮开始吧。</view>
+  <view class="header">
+    <view class="title">我发布的物品</view>
+    <view class="btn-primary create-btn" bindtap="onCreateTap">+ 发布</view>
   </view>
 
-  <view wx:for="{{items}}" wx:key="_id" class="card list-space item-card" bindtap="onItemTap" data-id="{{item._id}}">
-    <image class="cover" src="{{item.images[0]}}" mode="aspectFill" />
+  <view wx:if="{{loaded && items.length === 0}}" class="card empty">
+    <view class="subtitle">你还没有发布任何物品</view>
+    <view class="btn-primary mt" bindtap="onCreateTap">立即发布</view>
+  </view>
+
+  <view
+    wx:for="{{items}}"
+    wx:key="_id"
+    class="card item-card"
+    data-id="{{item._id}}"
+    bindtap="onItemTap"
+  >
+    <image src="{{item.images[0]}}" class="cover" mode="aspectFill" />
     <view class="info">
-      <view class="line1">￥{{item.price}}</view>
-      <view class="line2">{{item.description}}</view>
-      <view class="line3">状态：{{item.status}}</view>
+      <view class="row">
+        <view class="price">￥{{item.price}}</view>
+        <view class="status status-{{item.status}}">{{item.status}}</view>
+      </view>
+      <view class="desc">{{item.description}}</view>
+      <view class="tags" wx:if="{{item.tags && item.tags.length > 0}}">
+        <view wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="tag">{{tag}}</view>
+      </view>
     </view>
   </view>
 </view>
